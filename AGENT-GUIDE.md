@@ -128,11 +128,29 @@ Three.js composition rules (from the built-in `runtimes.md` skill):
   `renderer.compileAsync(scene, camera)` inside it.
 - No `Math.random()` — use a seeded hash. No `performance.now()` in page code (lint error).
 
-**Measured so far (sandbox, SwiftShader):** 10 s heavy scene @1080p = **158 s render**
-(~16× realtime) vs ~3× for the simple title scene — proof that only heavy 3D needs GPU.
-Colab T4 benchmark: run `colab/HyperFrames_GPU_Colab.ipynb` (4 cells; includes the NVIDIA
-EGL ICD fix learned from the Blender EEVEE battle). Record software-vs-hardware times here
-once measured.
+**Measured results (10 s heavy three.js scene @1080p, 2026-12-10):**
+
+| Where | Renderer | Time |
+|---|---|---|
+| Colab T4 VM | software (SwiftShader) | 400 s |
+| Colab T4 VM | **hardware (Tesla T4)** | **134 s** (2.9× vs Colab CPU) |
+| Sandbox | software (SwiftShader) | 158 s |
+
+Frame-verified on Colab: "ANGLE (NVIDIA Corporation, Tesla T4/PCIe/SSE2, OpenGL ES 3.2)"
++ green HARDWARE verdict — Chrome really used the T4 (EGL path worked first try, thanks to
+the NVIDIA EGL ICD fix from the Blender EEVEE battle, baked into cell 1 of
+`colab/HyperFrames_GPU_Colab.ipynb`).
+
+**Why only 2.9×:** the pipeline is capture-bound, not draw-bound — every frame must be read
+back from the GPU (ReadPixels stall), PNG-encoded and muxed by the CPU, and Colab's ~2-core
+CPU is weak (2.5× slower than the sandbox CPU: 400 s vs 158 s). GPU only accelerates the
+draw share (Amdahl).
+
+**STANDING RULE (user-ratified):** render HyperFrames in the sandbox by default — even
+moderately heavy three.js (this 4000-cube scene) is fine on CPU. Reach for the Colab GPU
+path ONLY when a specific scene measures unacceptably slow in the sandbox (expected when
+per-frame draw cost grows far beyond this scene: shadows, post-processing, very high vertex
+counts). Decide by measurement against the table above, never by assumption.
 
 ## 7. Why it earned its Tier-1 slot
 
