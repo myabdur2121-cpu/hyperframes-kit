@@ -146,11 +146,36 @@ back from the GPU (ReadPixels stall), PNG-encoded and muxed by the CPU, and Cola
 CPU is weak (2.5× slower than the sandbox CPU: 400 s vs 158 s). GPU only accelerates the
 draw share (Amdahl).
 
+**Round 2 (agent-run via colab CLI, same scene, 30 fps = 300 frames):**
+
+| Colab T4 run | Render time | Notes |
+|---|---|---|
+| `--browser-gpu` (forced) | 134 s | forces SLOW screenshot path — **never force** |
+| auto (no flag) | **124.6 s** | "beginframe capture · hardware gpu" — fast path |
+| + `PRODUCER_EXPERIMENTAL_FAST_CAPTURE=true` | ~114 s wall | falls back to beginframe (self-verify has no BeginFrame driver) |
+
+Render-summary breakdown showed `capture 2m0s · encode (during capture) 2m0s, workerCount 2`
+→ the floor is **capture/encode-bound at ~400 ms/frame on Colab's 2-core CPU**, not
+draw-bound. T4 draw time is negligible; a stronger-CPU machine tier (paid) or fewer frames
+are the only remaining levers for THIS scene weight. GPU's advantage grows as per-frame
+draw cost grows (software collapses, hardware doesn't: 400 s vs 125 s already at this weight).
+
+**KEY TRAP:** `--browser-gpu` (forced hardware) DISABLES the fast BeginFrame capture path
+(source: render plan only sets `forceScreenshot:false` when `browserGpuMode === "auto"`).
+On a GPU machine always render in auto mode; the probe finds the GPU by itself.
+
+**Agent-run Colab pipeline (no human in the loop):** the `colab` CLI (google-colab-cli,
+OAuth backup at /home/user/.colab-cli-backup/keyring_pass.cfg → restore to
+~/.config/keyring_pass/keyring_pass.cfg) can create a T4 session (`colab new -s NAME --gpu T4`),
+run setup + renders via `colab exec -s NAME -f script.py --timeout 1500`, and
+`colab stop -s NAME` when done. The notebook in colab/ remains for human-run sessions.
+
 **STANDING RULE (user-ratified):** render HyperFrames in the sandbox by default — even
-moderately heavy three.js (this 4000-cube scene) is fine on CPU. Reach for the Colab GPU
-path ONLY when a specific scene measures unacceptably slow in the sandbox (expected when
-per-frame draw cost grows far beyond this scene: shadows, post-processing, very high vertex
-counts). Decide by measurement against the table above, never by assumption.
+moderately heavy three.js (this 4000-cube scene) is fine on CPU (158 s vs Colab-GPU
+~125 s: margin too small to justify the hop). Reach for the Colab GPU path ONLY when a
+specific scene measures unacceptably slow in the sandbox (expected when per-frame draw
+cost grows far beyond this scene: shadows, post-processing, very high vertex counts).
+Decide by measurement against the tables above, never by assumption.
 
 ## 7. Why it earned its Tier-1 slot
 
