@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Noto Serif Bengali";
+        src: url("capture/assets/fonts/NotoSerifBengali.ttf");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "CMU Serif";
+        src: url("capture/assets/fonts/cmunrm.otf");
+        font-weight: normal;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "CMU Serif";
+        src: url("capture/assets/fonts/cmunti.otf");
+        font-weight: normal;
+        font-style: italic;
+      }
+      :root {
+        --ground: #0b0e1a;
+        --ink: #f5f3ea;
+        --accent: #ffc940;
+        --accent2: #4da3ff;
+        --font-display: "Noto Serif Bengali", "CMU Serif", serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1920px; height: 1080px; overflow: hidden;
+        background: radial-gradient(1200px 800px at 55% 40%, #141a33 0%, var(--ground) 65%);
+      }
+      #root {
+        width: 100%; height: 100%;
+        font-family: var(--font-display);
+        position: relative;
+      }
+      /* পোস্টার-লেআউট: প্রতিটা উপাদান স্থির কোঅর্ডিনেটে */
+      #barwrap { position: absolute; top: 368px; left: 0; width: 100%;
+                  display: flex; justify-content: center; }
+      #title    { position: absolute; top: 400px; left: 0; width: 100%;
+                  justify-content: center; }
+      #subtitle { position: absolute; top: 640px; left: 0; width: 100%;
+                  text-align: center; }
+      /* ভাসমান জ্যামিতিক আলংকারিক বৃত্ত */
+      .orb {
+        position: absolute; border-radius: 50%;
+        filter: blur(2px); opacity: 0;
+      }
+      #orb1 { width: 340px; height: 340px; left: 12%; top: 16%;
+              background: radial-gradient(circle at 35% 35%, #2a3a6e, transparent 70%); }
+      #orb2 { width: 220px; height: 220px; right: 14%; bottom: 18%;
+              background: radial-gradient(circle at 40% 40%, #263b2e, transparent 70%); }
+      #accentbar {
+        width: 0px; height: 6px; border-radius: 3px;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+      }
+      #title {
+        color: var(--ink); font-size: 104px; font-weight: 700;
+        letter-spacing: 0.01em; display: flex; gap: 0.06em;
+      }
+      #title span { display: inline-block; opacity: 0; }
+      #subtitle {
+        color: #9aa4c7; font-size: 40px;
+        font-family: "CMU Serif", serif; font-style: italic; opacity: 0;
+      }
+      #eq {
+        position: absolute; bottom: 10%; left: 0; width: 100%; text-align: center;
+        color: var(--accent); font-size: 44px;
+        font-family: "CMU Serif", serif; opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="5"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div class="orb" id="orb1" data-track-index="2"></div>
+      <div class="orb" id="orb2" data-track-index="2"></div>
+      <div id="barwrap"><div id="accentbar" class="clip" data-start="0" data-duration="5" data-track-index="0"></div></div>
+      <h1 id="title" class="clip" data-start="0" data-duration="5" data-track-index="0"
+        ><span>গ</span><span>ণি</span><span>তে</span><span>র</span><span>&nbsp;</span><span>সৌ</span><span>ন্দ</span><span>র্য</span></h1>
+      <div id="subtitle" class="clip" data-start="0" data-duration="5" data-track-index="1">The Beauty of Mathematics</div>
+      <div id="eq" class="clip" data-start="0" data-duration="5" data-track-index="1">e<sup>iπ</sup> + 1 = 0</div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // পটভূমির বৃত্ত দুটো ধীরে ফুটে ওঠে আর ভাসে
+      tl.to("#orb1", { opacity: 0.8, duration: 1.2, ease: "power2.out" }, 0.1);
+      tl.to("#orb2", { opacity: 0.7, duration: 1.2, ease: "power2.out" }, 0.3);
+      tl.to("#orb1", { y: -28, duration: 3.4, ease: "sine.inOut" }, 0.6);
+      tl.to("#orb2", { y: 24, duration: 3.4, ease: "sine.inOut" }, 0.6);
+
+      // অ্যাকসেন্ট-বার বাম থেকে ডানে ঝেড়ে খোলে
+      tl.to("#accentbar", { width: 560, duration: 0.7, ease: "power3.inOut" }, 0.35);
+
+      // টাইটেলের অক্ষরগুলো একে একে উঠে আসে (Freya-ধাঁচ)
+      tl.fromTo("#title span",
+        { opacity: 0, y: 46, filter: "blur(10px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55,
+          ease: "power3.out", stagger: 0.07 }, 0.7);
+
+      // সাবটাইটেল মৃদু ফেড
+      tl.fromTo("#subtitle",
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 1.7);
+
+      // অয়লারের সমীকরণ নিচে জ্বলে ওঠে
+      tl.fromTo("#eq",
+        { opacity: 0, scale: 0.92 },
+        { opacity: 0.95, scale: 1, duration: 0.7, ease: "back.out(1.4)" }, 2.3);
+
+      // শেষে সব মিলিয়ে যায় — পরের দৃশ্যের জন্য জায়গা
+      tl.to(["#title", "#subtitle", "#accentbar", "#eq"],
+        { opacity: 0, y: -26, duration: 0.55, ease: "power2.in", stagger: 0.04 }, 4.2);
+      tl.to([ "#orb1", "#orb2"], { opacity: 0, duration: 0.5 }, 4.4);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
