@@ -102,6 +102,38 @@ chrome-headless-shell re-downloads automatically on first check/render (adds ~30
 | check (chrome warm) | ~4 s |
 | On a real GPU / CI machine | expect faster; this is the floor |
 
+## 6b. GPU mode (for heavy three.js scenes) — VERIFIED IN SANDBOX, COLAB PENDING
+
+HyperFrames has **first-class GPU support built in** — no manual Chrome-flag wrestling needed:
+
+- CLI: `npx hyperframes render --browser-gpu` → force hardware GPU
+  (`--no-browser-gpu` → force deterministic SwiftShader).
+- Env: `PRODUCER_BROWSER_GPU_MODE=hardware|software|auto` (default auto: probes on first
+  launch, falls back to software **with a printed warning** — the silent-fallback trap is
+  already handled upstream).
+- On Linux hardware mode it launches Chrome with `--use-gl=angle --use-angle=gl-egl
+  --enable-gpu-rasterization` — the same EGL path we fought for with Blender EEVEE.
+- Debug the probe with `HYPERFRAMES_DEBUG_GPU_PROBE=1`.
+
+**Truth-telling probe scene:** `gpu-probe/` renders a deliberately heavy three.js scene
+(4000 instanced cubes + dense torus knot, three.js r170 vendored locally) that prints the
+real WebGL renderer name INSIDE the frame (via `WEBGL_debug_renderer_info`) with a
+color-coded verdict: green "HARDWARE GPU" vs orange "SOFTWARE (fake GPU)". One extracted
+frame = certain knowledge of what actually rendered it.
+
+Three.js composition rules (from the built-in `runtimes.md` skill):
+- Draw every frame from `e.detail.time` in a `window.addEventListener("hf-seek", ...)` listener.
+- Root element gets `data-no-timeline` (no GSAP timeline needed).
+- Heavy setup registers `window.__hf.buildReady["<key>"]` promise; await
+  `renderer.compileAsync(scene, camera)` inside it.
+- No `Math.random()` — use a seeded hash. No `performance.now()` in page code (lint error).
+
+**Measured so far (sandbox, SwiftShader):** 10 s heavy scene @1080p = **158 s render**
+(~16× realtime) vs ~3× for the simple title scene — proof that only heavy 3D needs GPU.
+Colab T4 benchmark: run `colab/HyperFrames_GPU_Colab.ipynb` (4 cells; includes the NVIDIA
+EGL ICD fix learned from the Blender EEVEE battle). Record software-vs-hardware times here
+once measured.
+
 ## 7. Why it earned its Tier-1 slot
 
 Its lint/check gates caught **two real bugs by themselves** (text overlap + the GSAP transform
